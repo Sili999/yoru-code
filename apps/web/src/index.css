@@ -1006,7 +1006,32 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
   }
 
-  :is(html[data-theme-id="t3-chat"], html[data-theme-id="ocean"], html[data-theme-id="iris"]) {
+  html[data-theme-id="yoru"] {
+    --stage-art-top: #ffc2de;
+    --stage-art-mid: #c3a6ff;
+    --stage-art-bottom: #7044c8;
+    --stage-art-highlight: #fff6fb;
+    --stage-art-secondary: #ff7ab8;
+    --stage-art-tertiary: #5cc8e0;
+    --stage-art-line: #ffffff;
+
+    @variant dark {
+      --stage-art-top: #4b4185;
+      --stage-art-mid: #2a2350;
+      --stage-art-bottom: #120f24;
+      --stage-art-highlight: #fff4cc;
+      --stage-art-secondary: #ff8cc6;
+      --stage-art-tertiary: #6fe3ec;
+      --stage-art-line: #ffc2de;
+    }
+  }
+
+  :is(
+    html[data-theme-id="t3-chat"],
+    html[data-theme-id="ocean"],
+    html[data-theme-id="iris"],
+    html[data-theme-id="yoru"]
+  ) {
     --stage-night-top: color-mix(in oklch, var(--stage-art-top) 38%, var(--stage-night-base-top));
     --stage-night-mid: color-mix(in oklch, var(--stage-art-mid) 38%, var(--stage-night-base-mid));
     --stage-night-bottom: color-mix(
@@ -1033,7 +1058,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     html[data-theme-id="grove"],
     html[data-theme-id="ocean"],
     html[data-theme-id="ember"],
-    html[data-theme-id="iris"]
+    html[data-theme-id="iris"],
+    html[data-theme-id="yoru"]
   ) {
     --stage-art-celeste-highlight: var(--stage-art-highlight);
     --stage-art-celeste-secondary: var(--stage-art-secondary);
