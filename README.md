@@ -1,3 +1,13 @@
+# yoru-code
+
+> **Unofficial fork.** Based on the [T3 Code source code](https://github.com/pingdotgg/t3code) (MIT). Not affiliated with, endorsed by, or maintained by T3 Tools, Inc. For the official app, use the upstream repository.
+
+This fork adds the **Yoru** theme (night sky, with **Hiru** as its light variant). Work happens on the `yoru` branch, which starts at the upstream release tag matching the installed app.
+
+To use it in the desktop app, run `vp i`, then `vp build` in `apps/web`, and choose `apps/web/dist` under **View → Use Custom Frontend…**. See [custom frontends](./docs/user/custom-frontends.md).
+
+---
+
 <p align="center">
   <a href="https://t3.codes">
     <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
