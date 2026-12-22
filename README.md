@@ -12,6 +12,7 @@ It also adds three parts that call scripts in a separate private repo ("Zentrale
 
 - **Aufgaben** (sidebar): open tasks and projects from `scripts/aufgaben.mjs`.
 - **Design menu** (sidebar): Yoru, Hiru, Neon or the T3 default, and optionally the Rainmeter cards.
+- **Android app**: installs beside the store app as "Yoru Code" and starts with the Yoru theme. Build it with `apps/mobile/yoru/apk.sh`; it updates only by installing a newer APK.
 - **Brain-Dump**: offers to shape a prompt of 120 words or more into a clear task before it is sent. This calls Claude (Sonnet) through the local CLI, only after you choose "Formen".
 
 The page starts `apps/web/yoru/helfer.mjs` in a hidden terminal, so the stock server needs no change. The bundle contains the path it was built in: build it on the machine that uses it.
