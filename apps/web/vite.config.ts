@@ -463,6 +463,8 @@ export default defineConfig(({ command, mode }) => {
       ],
     },
     define: {
+      // Where src/yoru/helfer.ts finds yoru/helfer.mjs on the machine that built this bundle.
+      "import.meta.env.VITE_YORU_ORDNER": JSON.stringify(import.meta.dirname),
       "import.meta.env.VITE_WS_URL": JSON.stringify(configuredWsUrl ?? ""),
       // Override .env URLs with empty values in single-origin dev so clients use window.location.origin.
       "import.meta.env.VITE_HTTP_URL": JSON.stringify(configuredHttpUrl ?? ""),

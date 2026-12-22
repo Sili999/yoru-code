@@ -75,6 +75,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { projectEnvironment } from "../../state/projects";
+import { useBrainDump } from "../../yoru/BrainDump";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { formatComposerModelMention } from "@t3tools/client-runtime/composer-model-mentions";
@@ -2862,15 +2863,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     (
       dispatchMode?: ComposerDispatchMode,
       submissionIntent?: ComposerSubmissionIntent,
-      options?: { readonly afterDictation?: boolean },
+      options?: { readonly afterDictation?: boolean; readonly ungeformt?: boolean },
     ) => void
   >(() => {});
+  const brainDump = useBrainDump();
   const submitComposer = (
     event?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
     submissionIntent?: ComposerSubmissionIntent,
     options?: {
       readonly afterDictation?: boolean;
+      /** The user already chose to send this prompt as it is. */
+      readonly ungeformt?: boolean;
       readonly fromShortcut?: boolean;
       readonly ctrlEnter?: boolean;
     },
@@ -3000,6 +3004,27 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       if (isSendBusy || environmentUnavailable !== null) return false;
       onResume();
       return true;
+    }
+    const dump = promptRef.current;
+    if (
+      !options?.ungeformt &&
+      !activePendingProgress &&
+      !isEditingQueuedMessage &&
+      // Shaping would drop the chips that tie attachments to the text.
+      collectInlineContextIds(dump).length === 0 &&
+      brainDump.biete({
+        dump,
+        senden: () =>
+          submitComposerRef.current(dispatchMode, submissionIntent, {
+            ...options,
+            ungeformt: true,
+          }),
+        ersetzen: (auftrag) =>
+          applyPromptReplacementStable(0, dump.length, auftrag, { expectedText: dump }),
+      })
+    ) {
+      event?.preventDefault();
+      return false;
     }
     const submission = submitComposerDraft({
       resolve: m,
@@ -5396,6 +5421,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   return (
     <>
       {composerForm}
+      {brainDump.dialog}
       {addProviderRequest ? (
         <Suspense fallback={null}>
           <LazyComposerAddProviderDialog
