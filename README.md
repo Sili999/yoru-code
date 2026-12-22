@@ -6,6 +6,8 @@ This fork adds the **Yoru** theme (night sky, with **Hiru** as its light variant
 
 To use it in the desktop app, run `vp i`, then `vp build` in `apps/web`, and choose `apps/web/dist` under **View → Use Custom Frontend…**. See [custom frontends](./docs/user/custom-frontends.md).
 
+The sidebar is rearranged: recent projects as an icon row, threads grouped as "Bei dir", "Läuft" and "Fertig", and the open thread's run as five steps under its row. Click a step to see its files or commands above the conversation. These labels are German only.
+
 It also adds three parts that call scripts in a separate private repo ("Zentrale", expected at `../Claude_Ressources` or `ZENTRALE_PFAD`). They are German only and do nothing useful without it:
 
 - **Aufgaben** (sidebar): open tasks and projects from `scripts/aufgaben.mjs`.
