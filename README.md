@@ -8,11 +8,12 @@ To use it in the desktop app, run `vp i`, then `vp build` in `apps/web`, and cho
 
 The sidebar is rearranged: recent projects as an icon row, threads grouped as "Bei dir", "Läuft" and "Fertig", and the open thread's run as five steps under its row. Click a step to see its files or commands above the conversation. These labels are German only.
 
+The Android app installs beside the store app as "Yoru Code" and starts with the Yoru theme. Build it with `apps/mobile/yoru/apk.sh`; it updates only by installing a newer APK.
+
 It also adds three parts that call scripts in a separate private repo ("Zentrale", expected at `../Claude_Ressources` or `ZENTRALE_PFAD`). They are German only and do nothing useful without it:
 
 - **Aufgaben** (sidebar): open tasks and projects from `scripts/aufgaben.mjs`.
 - **Design menu** (sidebar): Yoru, Hiru, Neon or the T3 default, and optionally the Rainmeter cards.
-- **Android app**: installs beside the store app as "Yoru Code" and starts with the Yoru theme. Build it with `apps/mobile/yoru/apk.sh`; it updates only by installing a newer APK.
 - **Brain-Dump**: offers to shape a prompt of 120 words or more into a clear task before it is sent. This calls Claude (Sonnet) through the local CLI, only after you choose "Formen".
 
 The page starts `apps/web/yoru/helfer.mjs` in a hidden terminal, so the stock server needs no change. The bundle contains the path it was built in: build it on the machine that uses it.
