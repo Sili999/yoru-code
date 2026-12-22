@@ -71,7 +71,8 @@ export function resolveMobileThemeIds(preferences: {
   readonly lightThemeId?: unknown;
   readonly darkThemeId?: unknown;
 }): MobileThemeIds {
-  const legacyThemeId = normalizeMobileThemeId(preferences.themeId);
+  // Yoru until something else is picked.
+  const legacyThemeId = normalizeMobileThemeId(preferences.themeId ?? "yoru");
   return {
     light:
       preferences.lightThemeId === undefined
