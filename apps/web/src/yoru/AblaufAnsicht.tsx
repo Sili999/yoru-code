@@ -117,7 +117,7 @@ export function AblaufListe({ threadKey }: { threadKey: string }) {
               onClick={() => zeige(threadKey, schritt.id)}
               className={cn(
                 "flex min-h-9 w-full items-center gap-2.5 rounded-md pe-2 text-start text-sm outline-none enabled:cursor-pointer enabled:hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                gezeigt === schritt.id && "bg-sidebar-row-hover",
+                gezeigt === schritt.id && "bg-foreground/12",
               )}
             >
               <Knoten schritt={schritt} />
@@ -129,7 +129,12 @@ export function AblaufListe({ threadKey }: { threadKey: string }) {
               >
                 {schritt.titel}
               </span>
-              <span className="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground tabular-nums">
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate text-end text-xs tabular-nums",
+                  schritt.stand === "wartet" ? "font-medium text-warning" : "text-muted-foreground",
+                )}
+              >
                 {schritt.kurz}
               </span>
             </button>
@@ -211,9 +216,12 @@ export function AblaufDetail({ threadKey }: { threadKey: string | null }) {
               <li
                 // oxlint-disable-next-line react/no-array-index-key -- the same command can run twice
                 key={index}
-                className="line-clamp-2 max-w-full rounded-lg break-words bg-background px-2.5 py-1 text-sm"
+                className="flex max-w-full items-start gap-1.5 rounded-lg bg-background px-2.5 py-1 text-sm"
               >
-                {teil}
+                {teil.fehler ? (
+                  <CircleAlertIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-error" />
+                ) : null}
+                <span className="line-clamp-2 min-w-0 break-words">{teil.text}</span>
               </li>
             ))}
           </ul>

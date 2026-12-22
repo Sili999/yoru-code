@@ -1,4 +1,8 @@
-import { toolGroupAction } from "@t3tools/client-runtime/work-log/presentation";
+import {
+  toolGroupAction,
+  workEntryDisplayIndicatesToolFailure,
+} from "@t3tools/client-runtime/work-log/presentation";
+import type { ProviderRequestKind } from "@t3tools/contracts";
 
 import {
   timelineEntryRunId,
@@ -16,7 +20,7 @@ export interface Schritt {
   readonly stand: SchrittStand;
   readonly kurz: string;
   /** The newest entries of this step; `kurz` holds the full count. */
-  readonly teile: readonly string[];
+  readonly teile: ReadonlyArray<{ readonly text: string; readonly fehler: boolean }>;
 }
 
 export interface Datei {
@@ -32,6 +36,25 @@ export interface Ablauf {
 
 /** The sidebar's own names for the active, working and settled threads. */
 export const GRUPPEN = { beiDir: "Bei dir", laeuft: "Läuft", fertig: "Fertig" } as const;
+
+// A step only reads as done once it is.
+const TITEL = {
+  gelesen: { offen: "Lesen", jetzt: "Liest", wartet: "Will lesen", fertig: "Gelesen" },
+  geplant: { offen: "Planen", jetzt: "Plant", wartet: "Fragt nach", fertig: "Geplant" },
+  geaendert: { offen: "Ändern", jetzt: "Ändert", wartet: "Will ändern", fertig: "Geändert" },
+  geprueft: { offen: "Prüfen", jetzt: "Prüft", wartet: "Will prüfen", fertig: "Geprüft" },
+  ausgefuehrt: {
+    offen: "Prüfen",
+    jetzt: "Führt aus",
+    wartet: "Will ausführen",
+    fertig: "Ausgeführt",
+  },
+} as const;
+const FREIGABE: Partial<Record<ProviderRequestKind, Exclude<SchrittId, "fertig">>> = {
+  command: "geprueft",
+  "file-read": "gelesen",
+  "file-change": "geaendert",
+};
 
 const TEILE_HOECHSTENS = 12;
 const PRUEFBEFEHL = /\b(tests?|vitest|jest|pytest|lint|typecheck|tsc|checks?|build|compile)\b/i;
@@ -75,6 +98,7 @@ function dateienAus(entries: readonly WorkLogEntry[]): Datei[] {
   return [...summen.values()];
 }
 
+const laeuftNoch = (entry: WorkLogEntry) => entry.toolLifecycleStatus === "inProgress";
 const anzahl = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
 /**
@@ -86,6 +110,8 @@ export function ablaufAus(input: {
   readonly runId: string | null;
   readonly laeuft: boolean;
   readonly wartet: boolean;
+  /** What the open approval is for; null while a question waits. */
+  readonly wartetAuf: ProviderRequestKind | null;
   readonly fehler: boolean;
   /** The checkpoint's files, exact once the run is over. */
   readonly gesichert: readonly Datei[] | null;
@@ -101,6 +127,7 @@ export function ablaufAus(input: {
   };
   let plan = false;
   let letzter: SchrittId | null = null;
+  let offener: SchrittId | null = null;
   for (const entry of input.entries) {
     if (input.runId === null || timelineEntryRunId(entry) !== input.runId) continue;
     if (entry.kind === "proposed-plan") {
@@ -112,54 +139,65 @@ export function ablaufAus(input: {
     if (id === null) continue;
     gruppen[id].push(entry.entry);
     letzter = id;
+    if (laeuftNoch(entry.entry)) offener = id;
   }
   const aktiv = input.laeuft || input.wartet;
   if (letzter === null && !aktiv) return null;
 
-  const jetzt = letzter ?? (input.wartet ? "geplant" : "gelesen");
+  // Agents queue several tools at once, so the newest entry need not be the one that waits.
+  const jetzt =
+    (input.wartet && input.wartetAuf !== null ? FREIGABE[input.wartetAuf] : undefined) ??
+    offener ??
+    letzter ??
+    (input.wartet ? "geplant" : "gelesen");
+  const zahl = (id: SchrittId) => gruppen[id].filter((entry) => !laeuftNoch(entry)).length;
   const dateien =
     input.gesichert !== null && input.gesichert.length > 0 && !aktiv
       ? input.gesichert
       : dateienAus(gruppen.geaendert);
+  // Commands that check nothing must not read as a passed check.
   const geprueft = gruppen.geprueft.some((entry) => PRUEFBEFEHL.test(entry.command ?? ""));
+  const fehlschlaege = gruppen.geprueft.filter(workEntryDisplayIndicatesToolFailure).length;
 
-  const schritt = (id: SchrittId, titel: string, kurz: string, da: boolean): Schritt => {
+  const schritt = (id: Exclude<SchrittId, "fertig">, kurz: string, da: boolean): Schritt => {
     const stand =
       aktiv && id === jetzt ? (input.wartet ? "wartet" : "jetzt") : da ? "fertig" : "offen";
+    const titel = TITEL[id === "geprueft" && !geprueft ? "ausgefuehrt" : id];
     return {
       id,
-      titel,
+      titel: stand === "jetzt" && letzter === null ? "Startet" : titel[stand],
       stand,
-      kurz: stand === "wartet" ? "wartet auf dich" : stand === "jetzt" ? "läuft" : da ? kurz : "",
-      teile: gruppen[id]
-        .slice(-TEILE_HOECHSTENS)
-        .map((entry) => workEntryDisplayLabel(entry, input.workspaceRoot, input.resolve)),
+      kurz:
+        stand === "wartet"
+          ? input.wartetAuf === null
+            ? "deine Antwort"
+            : "dein OK"
+          : da
+            ? kurz
+            : "",
+      teile: gruppen[id].slice(-TEILE_HOECHSTENS).map((entry) => ({
+        text: workEntryDisplayLabel(entry, input.workspaceRoot, input.resolve),
+        fehler: workEntryDisplayIndicatesToolFailure(entry),
+      })),
     };
   };
-  const zahl = (id: SchrittId) => gruppen[id].length;
+  const schritte = [
+    schritt("gelesen", anzahl(zahl("gelesen"), "Quelle", "Quellen"), zahl("gelesen") > 0),
+    schritt("geplant", "Plan steht", plan || zahl("geplant") > 0),
+    schritt("geaendert", anzahl(dateien.length, "Datei", "Dateien"), zahl("geaendert") > 0),
+    schritt(
+      "geprueft",
+      fehlschlaege > 0
+        ? `${fehlschlaege} von ${zahl("geprueft")} fehlgeschlagen`
+        : anzahl(zahl("geprueft"), "Schritt", "Schritte"),
+      zahl("geprueft") > 0,
+    ),
+  ];
   return {
     dateien,
     schritte: [
-      schritt(
-        "gelesen",
-        "Gelesen",
-        anzahl(zahl("gelesen"), "Quelle", "Quellen"),
-        zahl("gelesen") > 0,
-      ),
-      schritt("geplant", "Geplant", "Plan steht", plan || zahl("geplant") > 0),
-      schritt(
-        "geaendert",
-        "Geändert",
-        anzahl(dateien.length, "Datei", "Dateien"),
-        zahl("geaendert") > 0,
-      ),
-      schritt(
-        "geprueft",
-        // Commands that check nothing must not read as a passed check.
-        geprueft ? "Geprüft" : "Ausgeführt",
-        anzahl(zahl("geprueft"), "Schritt", "Schritte"),
-        zahl("geprueft") > 0,
-      ),
+      // Once the run is over, a step it never took would look forgotten.
+      ...(aktiv ? schritte : schritte.filter((eintrag) => eintrag.stand !== "offen")),
       {
         id: "fertig",
         titel: input.fehler && !aktiv ? "Abgebrochen" : "Fertig",

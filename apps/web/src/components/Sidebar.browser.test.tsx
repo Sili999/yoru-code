@@ -414,12 +414,14 @@ describe("sidebar render isolation", () => {
     );
     await expect.element(screen.getByText("Thread 3").first()).toBeInTheDocument();
 
+    // The project bar always shows the first five.
+    const barCwds = new Set(projects.slice(0, 5).map((entry) => entry.workspaceRoot));
     const requestedMenuProjectCwds = () =>
       new Set(
         vi
           .mocked(projectFaviconUrlAtom)
           .mock.calls.map(([target]) => target.cwd)
-          .filter((cwd) => cwd !== projects[0]!.workspaceRoot),
+          .filter((cwd) => !barCwds.has(cwd)),
       );
     expect(requestedMenuProjectCwds().size).toBe(0);
 

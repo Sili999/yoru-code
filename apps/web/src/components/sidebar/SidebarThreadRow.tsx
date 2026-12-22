@@ -870,7 +870,10 @@ export function ThreadTopStatusLabel(props: {
       {/* Not a live region: a collapsed sidebar is inert, so
           BackgroundThreadAnnouncer and the open thread's
           timeline speak status changes instead. */}
-      {topStatus.label}
+      {/* Beside the moving mark, the time alone says it runs and leaves room for the title. */}
+      <span className={cn(props.withoutIcon && durationStart !== null && "sr-only")}>
+        {topStatus.label}
+      </span>
       {durationStart !== null ? (
         <span aria-hidden>
           <WorkingDuration environmentId={thread.environmentId} startedAt={durationStart} />
