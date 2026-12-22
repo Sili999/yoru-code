@@ -26,6 +26,7 @@ const basis = {
   runId: "neu",
   laeuft: false,
   wartet: false,
+  wartetAuf: null,
   fehler: false,
   gesichert: null,
   workspaceRoot: undefined,
@@ -44,7 +45,7 @@ describe("ablaufAus", () => {
         datei("neu", "a.ts", 3),
       ],
     });
-    expect(staende(ablauf)).toEqual(["fertig", "offen", "fertig", "offen", "fertig"]);
+    expect(staende(ablauf)).toEqual(["fertig", "fertig", "fertig"]);
     expect(ablauf?.dateien).toEqual([{ pfad: "a.ts", plus: 5, minus: 2 }]);
   });
 
@@ -58,7 +59,7 @@ describe("ablaufAus", () => {
 
   it("claims a check only for commands that check something", () => {
     const titel = (command: string) =>
-      ablaufAus({ ...basis, entries: [befehl("neu", command)] })?.schritte[3]?.titel;
+      ablaufAus({ ...basis, entries: [befehl("neu", command)] })?.schritte[0]?.titel;
     expect(titel("vp test run")).toBe("Geprüft");
     expect(titel("git status")).toBe("Ausgeführt");
   });
@@ -78,9 +79,31 @@ describe("ablaufAus", () => {
     ]);
   });
 
+  it("marks the step whose approval is open, not the newest one in the queue", () => {
+    const wartend = werk("neu", {
+      itemType: "command_execution",
+      command: "vp test",
+      toolLifecycleStatus: "inProgress",
+    });
+    const ablauf = ablaufAus({
+      ...basis,
+      entries: [lesen("neu"), datei("neu", "a.ts", 1), wartend],
+      laeuft: true,
+      wartet: true,
+      wartetAuf: "file-change",
+    });
+    expect(ablauf?.schritte.map((schritt) => schritt.titel)).toEqual([
+      "Gelesen",
+      "Planen",
+      "Will ändern",
+      "Prüfen",
+      "Fertig",
+    ]);
+  });
+
   it("shows a stopped run as stopped and nothing for a plain answer", () => {
     const entries = [lesen("neu")];
-    expect(ablaufAus({ ...basis, entries, fehler: true })?.schritte[4]?.stand).toBe("fehler");
+    expect(ablaufAus({ ...basis, entries, fehler: true })?.schritte.at(-1)?.stand).toBe("fehler");
     expect(ablaufAus({ ...basis, entries: [] })).toBeNull();
   });
 });

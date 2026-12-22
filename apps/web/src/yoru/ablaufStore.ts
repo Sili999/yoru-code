@@ -49,11 +49,20 @@ export function useAblaufMelden(
   entries: readonly TimelineEntry[],
   timeline: Pick<
     ComponentProps<typeof MessagesTimeline>,
-    "latestRun" | "isWorking" | "awaitingUser" | "turnDiffSummaries" | "workspaceRoot"
+    | "latestRun"
+    | "isWorking"
+    | "awaitingUser"
+    | "awaitingRequestId"
+    | "pendingApprovals"
+    | "turnDiffSummaries"
+    | "workspaceRoot"
   >,
 ) {
   const resolve = useMessages();
   const { latestRun, isWorking, awaitingUser, turnDiffSummaries, workspaceRoot } = timeline;
+  const wartetAuf =
+    timeline.pendingApprovals?.find((freigabe) => freigabe.requestId === timeline.awaitingRequestId)
+      ?.requestKind ?? null;
   const runId = latestRun?.runId ?? null;
   const fehler = latestRun?.status === "failed" || latestRun?.status === "interrupted";
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the sidebar sits outside the chat's tree and has no other source for the open thread's work log
@@ -67,6 +76,7 @@ export function useAblaufMelden(
         runId,
         laeuft: isWorking,
         wartet: awaitingUser !== null,
+        wartetAuf,
         fehler,
         gesichert:
           dateien?.map((datei) => ({
@@ -87,6 +97,7 @@ export function useAblaufMelden(
     runId,
     threadKey,
     turnDiffSummaries,
+    wartetAuf,
     workspaceRoot,
   ]);
 }

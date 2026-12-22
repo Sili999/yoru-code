@@ -9,11 +9,12 @@ import { groupSidebarThreadsByProject, resolveSidebarFolderDot } from "~/compone
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-const HOECHSTENS = 5;
-const KNOPF =
-  "relative grid h-9 min-w-0 flex-1 cursor-pointer place-items-center rounded-lg outline-none transition-colors duration-200 hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-sidebar-row-active";
+import { sichtbareProjekte } from "./projektwahl";
 
-/** The projects used last, as icons. The filter menu beside the search still lists all of them. */
+const KNOPF =
+  "relative grid h-9 min-w-0 max-w-11 flex-1 cursor-pointer place-items-center rounded-lg outline-none transition-colors duration-200 hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-sidebar-row-active";
+
+/** The projects used last, as icons, filled up with unused ones. The filter menu beside the search still lists all of them. */
 export function ProjektLeiste({
   groups,
   threads,
@@ -28,7 +29,7 @@ export function ProjektLeiste({
   const projekte = groupSidebarThreadsByProject(
     groups,
     threads.filter((thread) => thread.archivedAt === null),
-    (group) => gewaehlt.includes(group.projectKey),
+    () => true,
   ).map(({ group, threads: chats }) => ({
     group,
     chats,
@@ -39,11 +40,6 @@ export function ProjektLeiste({
     }, ""),
   }));
   if (projekte.length < 2) return null;
-  const sichtbar = new Set(
-    projekte
-      .toSorted((a, b) => Number(b.an) - Number(a.an) || b.zuletzt.localeCompare(a.zuletzt))
-      .slice(0, HOECHSTENS),
-  );
   return (
     <div
       role="group"
@@ -65,8 +61,7 @@ export function ProjektLeiste({
         <HouseIcon aria-hidden className="size-4" />
       </SharedTooltipTrigger>
       {/* By name, so icons keep their place while chats come and go. */}
-      {projekte
-        .filter((projekt) => sichtbar.has(projekt))
+      {sichtbareProjekte(projekte)
         .toSorted((a, b) => a.group.displayName.localeCompare(b.group.displayName))
         .map(({ group, chats, an }) => {
           const ruft = resolveSidebarFolderDot(chats) === "attention";
