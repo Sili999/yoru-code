@@ -154,6 +154,9 @@ import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import { useClientSettings } from "../hooks/useSettings";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { useLocalStorage } from "../hooks/useLocalStorage";
+import { AblaufListe } from "../yoru/AblaufAnsicht";
+import { GRUPPEN } from "../yoru/ablauf";
+import { ProjektLeiste } from "../yoru/ProjektLeiste";
 import {
   useEnvironmentIdentities,
   useConnectedEnvironmentIds,
@@ -582,7 +585,7 @@ function useSidebarThreads(input: {
   );
   const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(
     WORKING_SHELF_EXPANDED_KEY,
-    false,
+    true,
     Schema.Boolean,
   );
   // Shared with the old per-project sidebar, so folders keep their open state.
@@ -3811,6 +3814,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               if (showRecentSearches) clearSearchHighlight();
             }}
           >
+            <ProjektLeiste
+              groups={scopeGroups}
+              threads={threads}
+              gewaehlt={projectScopeKeys}
+              onWahl={setProjectScopeKeys}
+            />
             <SidebarThreadHeader
               hasProjects={projects.length > 0 || excludedIds.length > 0}
               projectScope={
@@ -4295,6 +4304,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         if (projectFolders !== null && item.section === "active") continue;
                         if (!item.hidden)
                           items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));
+                        if (
+                          !item.hidden &&
+                          item.key === routeRowThreadKey &&
+                          item.key !== dragState?.activeKey
+                        )
+                          items.push(<AblaufListe key="yoru-ablauf" threadKey={item.key} />);
                         continue;
                       }
                       if (projectFolders !== null && item.marker === "active-placeholder") {
@@ -4393,14 +4408,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               isDropTarget={dragTargetSection === "active"}
                             />,
                           );
+                          if (activeThreads.length > 0)
+                            items.push(
+                              <li
+                                key="yoru-bei-dir"
+                                className="mx-0.5 flex h-8 list-none items-center gap-2 px-(--sidebar-row-content-inset) text-xs font-medium text-secondary-label"
+                              >
+                                <span className="flex-1">{GRUPPEN.beiDir}</span>
+                                <span className="font-normal tabular-nums">
+                                  {activeThreads.length}
+                                </span>
+                              </li>,
+                            );
                           break;
                         case "working-header":
                           items.push(
                             <SidebarSectionHeader
                               key="working-shelf-header"
                               marker="working-header"
-                              className="mt-auto"
-                              label={gt({ context: "sidebar section" })`Working`}
+                              label={GRUPPEN.laeuft}
                               count={workingThreads.length}
                               toggle={{
                                 expanded: workingShelfExpanded,
@@ -4414,7 +4440,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarSectionHeader
                               key="snoozed-shelf-header"
                               marker="snoozed-header"
-                              className={cn(workingThreads.length === 0 && "mt-auto")}
                               label={gt({ context: "sidebar section" })`Snoozed`}
                               count={snoozedThreads.length}
                               toggle={{
@@ -4429,10 +4454,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             <SidebarSectionHeader
                               key="settled-shelf-header"
                               marker="settled-header"
-                              className={cn(
-                                workingThreads.length + snoozedThreads.length === 0 && "mt-auto",
-                              )}
-                              label={gt({ context: "sidebar section" })`Settled`}
+                              label={GRUPPEN.fertig}
                               count={settledCount}
                               dragging={from !== null}
                               isDropTarget={dragTargetSection === "settled"}
