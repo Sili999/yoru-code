@@ -9,7 +9,7 @@ export CI=1 APP_VARIANT=production T3CODE_MOBILE_UPDATES_ENABLED=0 EXPO_NO_GIT_S
 export GRADLE_USER_HOME=/arbeit/gradle npm_config_store_dir=/arbeit/pnpm-store NODE_OPTIONS=--max-old-space-size=4096
 git config --global --add safe.directory '*'
 cd /arbeit
-if [ ! -x node/bin/node ]; then mkdir -p node; curl -fsSL https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz | tar xz -C node --strip-components=1; fi
+N=26.15.1; if [ "$(node/bin/node -v 2>/dev/null)" != "v$N" ]; then rm -rf node; mkdir -p node; curl -fsSL https://nodejs.org/dist/v$N/node-v$N-linux-x64.tar.gz | tar xz -C node --strip-components=1; fi
 export PATH=/arbeit/node/bin:$PATH; node -v
 [ -f repo/package.json ] || { rm -rf repo; git clone -q --depth 1 -b "$ZWEIG" https://github.com/Sili999/yoru-code repo; }
 cd repo
