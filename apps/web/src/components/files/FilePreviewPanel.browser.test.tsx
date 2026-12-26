@@ -225,10 +225,9 @@ import FilePreviewPanel from "./FilePreviewPanel";
 const environmentId = EnvironmentId.make("markdown-preview-test");
 const threadRef = { environmentId, threadId: ThreadId.make("thread") };
 function setup() {
-  const keys = ["t3code.fileExplorerOpen", "t3code.renderMarkdown"];
+  const keys = ["t3code.fileExplorerOpen"];
   const previous = keys.map((key) => localStorage.getItem(key));
   localStorage.setItem(keys[0]!, "false");
-  localStorage.setItem(keys[1]!, "true");
   state.file = null;
   state.readError = null;
   state.fileRefresh.mockReset();
@@ -737,7 +736,6 @@ describe("source file scroll", () => {
       expectedIncludedLine,
     }) => {
       using _settings = setup();
-      localStorage.setItem("t3code.renderMarkdown", "false");
       const style = document.createElement("style");
       style.textContent = appCss;
       document.head.append(style);
@@ -759,6 +757,7 @@ describe("source file scroll", () => {
           {filePreview("notes.md", null, null, { environmentId, threadId: ThreadId.make(label) })}
         </div>,
       );
+      await screen.getByRole("button", { name: "Show markdown source" }).click();
 
       const shadowRoot = () => screen.container.querySelector("diffs-container")?.shadowRoot;
       const rows = () => shadowRoot()?.querySelectorAll<HTMLElement>("[data-line]") ?? [];
@@ -852,6 +851,25 @@ describe("source file scroll", () => {
       expect(copied).toContain(`line ${expectedIncludedLine} markdown content`);
     },
   );
+});
+
+it("opens Markdown rendered, even from a line link and after showing another file's source", async () => {
+  using _settings = setup();
+  const markdownFile = (relativePath: string) => {
+    const contents = "# Title\n\nBody\n";
+    state.file = { relativePath, contents, byteLength: contents.length, truncated: false };
+    return filePreview(relativePath, null, { line: 3, requestId: 1 });
+  };
+  await using screen = await render(markdownFile("a.md"));
+  const heading = screen.getByRole("heading", { name: "Title" });
+
+  await expect.element(heading).toBeVisible();
+  await screen.getByRole("button", { name: "Show markdown source" }).click();
+  await expect.element(heading).not.toBeInTheDocument();
+  await screen.rerender(markdownFile("b.md"));
+  await expect.element(heading).toBeVisible();
+  await screen.rerender(markdownFile("a.md"));
+  await expect.element(heading).toBeVisible();
 });
 
 describe("rendered Markdown task saves", () => {

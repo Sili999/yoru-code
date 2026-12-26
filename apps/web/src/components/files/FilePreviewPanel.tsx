@@ -166,8 +166,6 @@ import { projectFileCacheKey } from "./fileContentRevision";
 import {
   filePreviewReadErrorMessage,
   isMarkdownPreviewFile,
-  RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY,
-  RENDER_MARKDOWN_STORAGE_KEY,
   resolveFilePreviewPath,
   shouldShowFileExplorer,
   workspaceAssetResource,
@@ -1714,11 +1712,11 @@ function FilePreviewPanelContent({
     explorerOpen,
     attachmentOpen: attachment !== undefined,
   });
-  const [renderMarkdownPreferred, setRenderMarkdownPreferred] = useLocalStorage(
-    dialog ? RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY : RENDER_MARKDOWN_STORAGE_KEY,
-    dialog,
-    Schema.Boolean,
-  );
+  // Not stored, and dropped when the file changes: Markdown always opens rendered.
+  const [markdownSourcePath, setMarkdownSourcePath] = useState<string | null>(null);
+  if (markdownSourcePath !== null && markdownSourcePath !== previewPath) {
+    setMarkdownSourcePath(null);
+  }
   const [renderBrowserFilePreferred, setRenderBrowserFilePreferred] = useLocalStorage(
     RENDER_BROWSER_FILE_STORAGE_KEY,
     true,
@@ -1747,7 +1745,7 @@ function FilePreviewPanelContent({
     revealLine === null ||
     (handledReveal?.path === relativePath && handledReveal.requestId === revealRequestId);
   const markdownRenderable = isMarkdown && (file.data?.byteLength ?? 0) <= FULL_TEXT_MAX_BYTES;
-  const renderMarkdown = markdownRenderable && renderMarkdownPreferred && revealHandled;
+  const renderMarkdown = markdownRenderable && markdownSourcePath !== previewPath;
   const renderMermaid = isMermaid && renderMermaidPreferred && revealHandled;
   const renderBrowserFile = isPdf || (isHtml && renderBrowserFilePreferred && revealHandled);
   const renderTable = tableDelimiter !== null && renderTablePreferred && revealHandled;
@@ -1874,7 +1872,7 @@ function FilePreviewPanelContent({
   const setRenderedPreferred = isMermaid
     ? setRenderMermaidPreferred
     : isMarkdown
-      ? setRenderMarkdownPreferred
+      ? (preferred: boolean) => setMarkdownSourcePath(preferred ? null : previewPath)
       : tableDelimiter
         ? setRenderTablePreferred
         : setRenderBrowserFilePreferred;
@@ -2492,7 +2490,7 @@ function FilePreviewPanelContent({
                 selectedPathRevealId={revealRequestId}
                 onOpenFile={onOpenFile}
                 onOpenFilePreview={(path) => {
-                  setRenderMarkdownPreferred(true);
+                  setMarkdownSourcePath(null);
                   onOpenFile(path);
                 }}
                 onSelectedFilesChange={setSelectedFiles}

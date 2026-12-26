@@ -302,7 +302,7 @@ function TextFile(props: FileProps & { readonly kind: TextView; readonly line?: 
   const sourceBarBottom = useFloatingBottom(12);
   const actionBarBottom = useFloatingBottom(16);
   const { threadRef, cwd, path } = props;
-  const [rendered, setRendered] = useState(props.line === undefined);
+  const [rendered, setRendered] = useState(props.kind === "markdown" || props.line === undefined);
   const defaultWordWrap = useAtomValue(preferencesAtom, (p) => p.codeWordBreak);
   const [wordWrapOverride, setWordWrapOverride] = useState<boolean | null>(null);
   const wordWrap = wordWrapOverride ?? defaultWordWrap;
