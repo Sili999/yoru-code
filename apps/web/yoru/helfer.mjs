@@ -3,7 +3,7 @@
 // Yoru Code: runs the parts of the "Zentrale" repo that a web page cannot run itself.
 // src/yoru/helfer.ts starts it in a hidden terminal and reads .antwort/<id>.json.
 //
-//   node yoru/helfer.mjs <aufgaben|design|luecken|formen|stimme> <id>
+//   node yoru/helfer.mjs <aufgaben|design|kontext|luecken|formen|stimme> <id>
 //
 // Input is encodeURIComponent(JSON) in YORU_EINGABE_0..n, so user text never reaches a shell.
 // The Zentrale is ZENTRALE_PFAD, or the folder Claude_Ressources next to this repo.
@@ -122,6 +122,17 @@ async function schalteStimme(an) {
 }
 
 const BEFEHLE = {
+  // Answers with sizes only; no text of the conversation leaves the transcript.
+  kontext: async ({ sitzung }) => {
+    if (!/^[\da-f-]{36}$/i.test(sitzung)) throw new Error("Keine Claude-Sitzung.");
+    const projekte = join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "projects");
+    const datei = readdirSync(projekte)
+      .map((ordner) => join(projekte, ordner, `${sitzung}.jsonl`))
+      .find((pfad) => existsSync(pfad));
+    if (datei === undefined) throw new Error("Kein Verlauf zu dieser Sitzung.");
+    const { zaehleVerlauf } = await import("../src/yoru/kontext.ts");
+    return zaehleVerlauf(readFileSync(datei, "utf8"));
+  },
   // Without "an" it only reports whether the widget runs.
   stimme: async ({ an }) => {
     if (typeof an === "boolean") await schalteStimme(an);
@@ -154,7 +165,9 @@ const BEFEHLE = {
 
 const [befehl, id] = process.argv.slice(2);
 if (!Object.hasOwn(BEFEHLE, befehl ?? "") || !/^[\w-]+$/.test(id ?? "")) {
-  console.error("Aufruf: node yoru/helfer.mjs <aufgaben|design|luecken|formen|stimme> <id>");
+  console.error(
+    "Aufruf: node yoru/helfer.mjs <aufgaben|design|kontext|luecken|formen|stimme> <id>",
+  );
   process.exit(1);
 }
 mkdirSync(ANTWORTEN, { recursive: true });

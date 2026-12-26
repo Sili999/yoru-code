@@ -8,6 +8,7 @@ import { projectEnvironment } from "~/state/projects";
 import { terminalEnvironment } from "~/state/terminal";
 
 import { alsUmgebung } from "./eingabe";
+import type { Verlauf } from "./kontext";
 
 /** `apps/web` of the checkout this bundle was built from; vite.config.ts fills it in. */
 const ORDNER = import.meta.env.VITE_YORU_ORDNER as string;
@@ -57,6 +58,7 @@ interface Befehle {
   aufgaben: { ein: Record<string, never>; aus: Stand };
   design: { ein: { design: string; bewegung: string }; aus: null };
   stimme: { ein: { an?: boolean }; aus: boolean };
+  kontext: { ein: { sitzung: string }; aus: Verlauf };
   luecken: { ein: { dump: string }; aus: ReadonlyArray<Frage> };
   formen: { ein: { dump: string; antworten: ReadonlyArray<Antwort> }; aus: string };
 }
