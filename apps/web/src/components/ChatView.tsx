@@ -136,6 +136,8 @@ import { threadCanStartHandoff } from "@t3tools/client-runtime/state/peerLinks";
 import { canMoveThreadWorkspaceAtom } from "../state/threadWorkspace";
 import { MissingWorkspaceWarning } from "./chat/ThreadWorkspaceDialog";
 import { AblaufDetail } from "../yoru/AblaufAnsicht";
+import { cacheEnde } from "../yoru/anzeige";
+import { StatusZeile } from "../yoru/StatusZeile";
 import { ChatBannerLane } from "./chat/ChatBannerLane";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -780,8 +782,9 @@ export default function ChatView(props: ChatViewProps) {
   const activeProviderThread = serverProjection?.providerThreads.find(
     (thread) => thread.id === serverProjection.thread.activeProviderThreadId,
   );
+  const activeThreadProviderTurns = serverProjection ? keptProviderTurns(serverProjection) : [];
   const activeThreadLiveTokenUsage = latestProviderTurnTokenUsage(
-    serverProjection ? keptProviderTurns(serverProjection) : [],
+    activeThreadProviderTurns,
     serverProjection,
     activeProviderThread,
   );
@@ -1768,6 +1771,18 @@ export default function ChatView(props: ChatViewProps) {
     providers: providerStatuses,
     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
   });
+  // Another provider or account cannot use the cache this conversation filled.
+  const promptCacheEnde =
+    activeProviderThread?.providerInstanceId === activeProviderInstanceId
+      ? cacheEnde(
+          activeThreadLiveTokenUsage,
+          activeThreadProviderTurns.flatMap((turn) =>
+            turn.providerThreadId === activeProviderThread?.id && turn.tokenUsage
+              ? [turn.tokenUsage]
+              : [],
+          ),
+        )
+      : null;
   // Updating a queued message saves `/usage-limits` as its text.
   const usageLimitsOffered = providerOffersUsageLimits && !queuedRunEdit.isEditing;
   const {
@@ -4500,6 +4515,13 @@ export default function ChatView(props: ChatViewProps) {
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
                       onOpenThread={onOpenRelatedThreadStable}
+                    />
+                    <StatusZeile
+                      cache={promptCacheEnde}
+                      providerInstanceId={activeProviderInstanceId}
+                      model={activeUsageModel}
+                      providers={providerStatuses}
+                      sources={serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES}
                     />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
