@@ -2,7 +2,7 @@ import {
   toolGroupAction,
   workEntryDisplayIndicatesToolFailure,
 } from "@t3tools/client-runtime/work-log/presentation";
-import type { ProviderRequestKind } from "@t3tools/contracts";
+import type { ProviderRequestKind } from "@t3tools/contracts/providerPolicy";
 
 import {
   timelineEntryRunId,

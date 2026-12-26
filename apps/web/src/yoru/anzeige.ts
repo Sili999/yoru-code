@@ -1,4 +1,4 @@
-import type { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts";
+import type { OrchestrationV2ProviderTurnTokenUsage } from "@t3tools/contracts/orchestrationV2";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 

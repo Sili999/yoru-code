@@ -1,5 +1,5 @@
 import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { ThreadId } from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import { randomUUID } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";

@@ -119,6 +119,8 @@
         "src/components/wrapped/mobileWrappedUtilsShim.ts!",
         "scripts/warm-dep-cache.ts",
         "test/fixtures/**/*.mjs",
+        // Yoru Code: src/yoru/helfer.ts starts it in a terminal.
+        "yoru/helfer.mjs",
       ],
       // UI component modules are copied and adapted as cohesive sets. Keep their
       // named subcomponents even before they have callers; the file audit still
