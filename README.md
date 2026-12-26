@@ -16,6 +16,8 @@ It also adds three parts that call scripts in a separate private repo ("Zentrale
 - **Design menu** (sidebar): Yoru, Hiru, Neon or the T3 default, and optionally the Rainmeter cards.
 - **Brain-Dump**: offers to shape a prompt of 120 words or more into a clear task before it is sent. This calls Claude (Sonnet) through the local CLI, only after you choose "Formen".
 
+**Push to the phone** (design menu, German only): enter a topic from the [ntfy](https://ntfy.sh) app. When you are away from the window, finished, failed and waiting threads send the kind, the project name and a link to the thread to ntfy.sh. Tapping the message opens it in the phone app. T3 Code has to stay open on the computer.
+
 The page starts `apps/web/yoru/helfer.mjs` in a hidden terminal, so the stock server needs no change. The bundle contains the path it was built in: build it on the machine that uses it.
 
 ---

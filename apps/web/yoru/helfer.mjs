@@ -3,7 +3,7 @@
 // Yoru Code: runs the parts of the "Zentrale" repo that a web page cannot run itself.
 // src/yoru/helfer.ts starts it in a hidden terminal and reads .antwort/<id>.json.
 //
-//   node yoru/helfer.mjs <aufgaben|design|luecken|formen> <id>
+//   node yoru/helfer.mjs <aufgaben|design|luecken|formen|stimme> <id>
 //
 // Input is encodeURIComponent(JSON) in YORU_EINGABE_0..n, so user text never reaches a shell.
 // The Zentrale is ZENTRALE_PFAD, or the folder Claude_Ressources next to this repo.
@@ -13,11 +13,13 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
+import { connect } from "node:net";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -25,6 +27,8 @@ import { pathToFileURL } from "node:url";
 const ANTWORTEN = join(import.meta.dirname, ".antwort");
 const ZENTRALE =
   process.env.ZENTRALE_PFAD ?? resolve(import.meta.dirname, "../../../../Claude_Ressources");
+// The OpenUse Voice widget keeps its files here.
+const STIMME = join(process.env.APPDATA ?? "", "OpenUse Voice");
 const RAINMETER_THEMEN = { yoru: "Yoru", hiru: "Hiru", neon: "Neon" };
 const RAINMETER_BEWEGUNG = { voll: "2", ruhig: "1", aus: "0" };
 
@@ -75,7 +79,54 @@ function frageClaude(system, eingabe, frist) {
   });
 }
 
+// The widget runs when the port named in its hook.json answers.
+function stimmeLaeuft() {
+  let port;
+  try {
+    ({ port } = JSON.parse(readFileSync(join(STIMME, "hook.json"), "utf8")));
+  } catch {
+    return Promise.resolve(false);
+  }
+  return new Promise((fertig) => {
+    const leitung = connect({ host: "127.0.0.1", port, timeout: 700 });
+    const ende = (laeuft) => {
+      leitung.destroy();
+      fertig(laeuft);
+    };
+    leitung.on("connect", () => ende(true));
+    leitung.on("error", () => ende(false));
+    leitung.on("timeout", () => ende(false));
+  });
+}
+
+// Off renames launch.json, so the Claude Code SessionStart hook cannot start the widget again.
+async function schalteStimme(an) {
+  const start = join(STIMME, "launch.json");
+  const pause = `${start}.pause`;
+  if (an && !existsSync(start) && existsSync(pause)) renameSync(pause, start);
+  const datei = existsSync(start) ? start : pause;
+  if (!existsSync(datei)) throw new Error("Das Widget einmal von Hand starten (npm start).");
+  const { exe, args } = JSON.parse(readFileSync(datei, "utf8"));
+  if (!an && datei === start) renameSync(start, pause);
+  if ((await stimmeLaeuft()) === an) return;
+  // The widget must not inherit the session's variables.
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ELECTRON_RUN_AS_NODE|YORU_)/i.test(k)),
+  );
+  spawn(exe, an ? args : [...args, "--quit"], { detached: true, stdio: "ignore", env }).unref();
+  for (let i = 0; i < 75; i += 1) {
+    await new Promise((weiter) => setTimeout(weiter, 200));
+    if ((await stimmeLaeuft()) === an) return;
+  }
+  throw new Error(an ? "Das Widget startet nicht." : "Das Widget beendet sich nicht.");
+}
+
 const BEFEHLE = {
+  // Without "an" it only reports whether the widget runs.
+  stimme: async ({ an }) => {
+    if (typeof an === "boolean") await schalteStimme(an);
+    return stimmeLaeuft();
+  },
   aufgaben: async () => {
     const argumente = [skript("scripts/aufgaben.mjs"), "--json"];
     return JSON.parse(await starte(process.execPath, argumente, { cwd: ZENTRALE, frist: 30_000 }));
@@ -103,7 +154,7 @@ const BEFEHLE = {
 
 const [befehl, id] = process.argv.slice(2);
 if (!Object.hasOwn(BEFEHLE, befehl ?? "") || !/^[\w-]+$/.test(id ?? "")) {
-  console.error("Aufruf: node yoru/helfer.mjs <aufgaben|design|luecken|formen> <id>");
+  console.error("Aufruf: node yoru/helfer.mjs <aufgaben|design|luecken|formen|stimme> <id>");
   process.exit(1);
 }
 mkdirSync(ANTWORTEN, { recursive: true });

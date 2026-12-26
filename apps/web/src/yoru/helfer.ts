@@ -56,6 +56,7 @@ export interface Stand {
 interface Befehle {
   aufgaben: { ein: Record<string, never>; aus: Stand };
   design: { ein: { design: string; bewegung: string }; aus: null };
+  stimme: { ein: { an?: boolean }; aus: boolean };
   luecken: { ein: { dump: string }; aus: ReadonlyArray<Frage> };
   formen: { ein: { dump: string; antworten: ReadonlyArray<Antwort> }; aus: string };
 }

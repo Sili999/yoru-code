@@ -22,8 +22,10 @@ import {
   ShieldQuestionIcon,
 } from "lucide-react";
 
+import { subscribeLocalStorageKey } from "../hooks/useLocalStorage";
 import { getClientSettings, subscribeClientSettings } from "../hooks/useSettings";
 import { resolveThreadOpenRoute } from "../lib/sideChatPane";
+import { PUSH_KEY, pushThema, pushWennWeg, threadLink } from "../yoru/push";
 import { isWindowsPlatform } from "../lib/utils";
 import { selectActiveRightPanelSurface, useRightPanelStore } from "../rightPanelStore";
 import { environmentSummaries } from "../state/presentation";
@@ -302,6 +304,14 @@ export function startThreadNotifications(
         to: "/$environmentId/$threadId",
         params: resolveThreadOpenRoute(threadRef, thread, false),
       });
+    pushWennWeg(
+      title,
+      registry
+        .get(environmentProjects.projectsAtom)
+        .find((p) => p.environmentId === environmentId && p.id === thread.projectId)?.title,
+      kind !== "completion",
+      threadLink(environmentId, thread.id),
+    );
     if (
       inAppNotificationsEnabled &&
       document.visibilityState === "visible" &&
@@ -528,7 +538,7 @@ export function startThreadNotifications(
 
   const syncEnvironments = () => {
     const { notificationMode, inAppNotificationsEnabled } = getClientSettings();
-    const enabled = notificationMode !== "off" || inAppNotificationsEnabled;
+    const enabled = notificationMode !== "off" || inAppNotificationsEnabled || pushThema() !== "";
     if (!enabled) closeToasts(() => true);
     const environmentIds = enabled ? registry.get(environmentSummaries.environmentIdsAtom) : [];
     const activeIds = new Set(environmentIds);
@@ -614,6 +624,7 @@ export function startThreadNotifications(
     syncEnvironments();
   };
   const unsubscribeSettings = subscribeClientSettings(onSettings);
+  const unsubscribePush = subscribeLocalStorageKey(PUSH_KEY, syncEnvironments);
   const unsubscribeEnvironmentIds = registry.subscribe(
     environmentSummaries.environmentIdsAtom,
     () => {
@@ -637,6 +648,7 @@ export function startThreadNotifications(
 
   return () => {
     unsubscribeSettings();
+    unsubscribePush();
     unsubscribeProjectScope();
     for (const unsubscribe of unsubscribeProjects) unsubscribe();
     unsubscribeEnvironmentIds();
